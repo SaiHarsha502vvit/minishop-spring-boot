@@ -25,6 +25,7 @@ erDiagram
         decimal price
         int stock_quantity
         boolean active
+        varchar demo_key UK
         bigint version
     }
     CART_ITEMS {
@@ -52,6 +53,8 @@ erDiagram
 ~~~
 
 Each primary key names one row. Foreign keys require existing related rows. Category and user data live once, while `OrderItem` intentionally snapshots the sold name and unit price to preserve history. The cart pair `(user_id, product_id)` and checkout pair `(user_id, checkout_key)` are unique. The database enforces positive prices and quantities and nonnegative stock. `DECIMAL(12,2)` holds INR amounts. `Instant` models UTC timestamps.
+
+`Product.demoKey` gives bundled demo products stable identities across restarts, even after an admin edits their names. Admin-created products leave this key empty.
 
 `Product` has indexes on category and active, and `ShopOrder` indexes user and creation time. Child indexes support cart/product and order/item lookups. Query plans and table sizes determine when an index pays off.
 

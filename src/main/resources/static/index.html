@@ -18,22 +18,39 @@
   <main id="main" class="wrap main">
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <section class="hero">
-  <div><p class="eyebrow">THE EVERYDAY COLLECTION</p><h1>Good goods for<br>every day.</h1>
-  <p>Thoughtful essentials for your desk, kitchen and time outdoors.</p>
-  <a class="button" href="#catalog">Browse the collection</a></div>
-  <img src="/images/desk.svg" alt="" width="440" height="300">
-</section>
-<section id="catalog" class="section">
-  <h2>Shop essentials</h2>
-  <form id="filters" class="filters">
-    <label>Search <input type="search" name="q" maxlength="200" placeholder="Try ceramic or canvas"></label>
-    <label>Category <select name="categoryId"><option value="">All categories</option></select></label>
-    <label>Sort <select name="sort"><option value="name">Name</option><option value="price">Price, low to high</option><option value="-price">Price, high to low</option><option value="newest">Newest</option></select></label>
-    <button>Apply</button>
-  </form>
-  <div id="results" class="grid" aria-busy="true"></div>
-  <div id="pagination"></div>
-</section>
+      <div class="hero-copy">
+        <h1>Good goods<br>for every day.</h1>
+        <p>From a quiet morning at home to a weekend away, find essentials for the way you spend your day.</p>
+        <a class="button hero-action" href="#catalog">Shop the collection <span aria-hidden="true">↘</span></a>
+      </div>
+      <div class="hero-media">
+        <img src="/images/storefront-hero.webp" alt="" width="1100" height="1000" fetchpriority="high">
+      </div>
+    </section>
+    <section id="catalog" class="section" aria-labelledby="catalog-title">
+      <div class="catalog-heading">
+        <h2 id="catalog-title" tabindex="-1">Shop essentials</h2>
+        <p id="result-count" class="muted" role="status"></p>
+      </div>
+      <form id="filters">
+        <fieldset id="category-options" class="category-options">
+          <legend class="visually-hidden">Category</legend>
+          <label><input type="radio" name="categoryId" value="" checked><span>All products</span></label>
+        </fieldset>
+        <div class="catalog-controls">
+          <div class="catalog-search">
+            <label>Search <input type="search" name="q" maxlength="200" placeholder="Try ceramic or canvas"></label>
+            <button>Search</button>
+          </div>
+          <label class="catalog-sort">Sort by
+            <select name="sort"><option value="name">Name</option><option value="price">Price, low to high</option><option value="-price">Price, high to low</option><option value="newest">Newest</option></select>
+          </label>
+          <label class="check stock-filter"><input type="checkbox" name="inStock" value="true"> In stock only</label>
+        </div>
+      </form>
+      <div id="results" class="grid catalog-grid" aria-busy="true"></div>
+      <div id="pagination"></div>
+    </section>
   </main>
   <footer class="site-footer"><div class="wrap"><a class="wordmark" href="/index.html">MiniShop<span>.</span></a>
     <span>Everyday essentials · Cash on delivery</span></div></footer>

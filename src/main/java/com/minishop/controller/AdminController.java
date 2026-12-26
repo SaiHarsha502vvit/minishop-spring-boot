@@ -22,7 +22,7 @@ public class AdminController {
     public PageView<ProductView> products(@RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) Long categoryId, @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "name") String sort) {
-        return catalog.search(true, q, categoryId, page, size, sort);
+        return catalog.search(true, q, categoryId, false, page, size, sort);
     }
 
     @PostMapping("/products")

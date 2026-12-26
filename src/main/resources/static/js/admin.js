@@ -9,8 +9,13 @@ let productPage = 0;
 function edit(product) {
   editing = product;
   productForm.reset();
+  const images = productForm.elements.imagePath;
+  images.querySelector('[data-current-photo]')?.remove();
   $('#product-mode').textContent = product ? 'Edit ' + product.name : 'Add a product';
   if (!product) return;
+  if (!Array.from(images.options).some(option => option.value === product.imagePath)) {
+    images.append(element('option', { value: product.imagePath, 'data-current-photo': '' }, 'Current product photo'));
+  }
   for (const field of ['name', 'description', 'price', 'stockQuantity', 'imagePath']) {
     productForm.elements[field].value = product[field];
   }

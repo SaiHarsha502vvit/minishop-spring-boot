@@ -30,10 +30,11 @@ class ShopRepositoryTest {
         products.save(new Product(desk, "Green Paper", "Matte", new BigDecimal("15.00"), 1, false, "/images/desk.svg"));
         products.save(new Product(kitchen, "Green Cup", "Glazed", new BigDecimal("40.00"), 1, true, "/images/kitchen.svg"));
 
-        var page = products.search(false, desk.getId(), "%green%", PageRequest.of(0, 10));
+        products.save(new Product(desk, "Green Pencil", "Matte", new BigDecimal("12.00"), 0, true, "/images/desk.svg"));
+        var page = products.search(false, desk.getId(), true, "%green%", PageRequest.of(0, 10));
         assertThat(page.getContent()).extracting(Product::getId).containsExactly(found.getId());
         assertThat(page.getContent().getFirst().getCategory().getName()).isEqualTo("Desk");
-        assertThat(products.search(true, desk.getId(), "%green%", PageRequest.of(0, 10)).getTotalElements()).isEqualTo(2);
+        assertThat(products.search(true, desk.getId(), false, "%green%", PageRequest.of(0, 10)).getTotalElements()).isEqualTo(3);
     }
 
     @Test

@@ -13,6 +13,7 @@ import com.minishop.repository.ProductRepository;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -21,8 +22,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 public class CatalogService {
-    private static final List<String> STOCK_IMAGES = List.of("desk", "kitchen", "outdoors");
-
     private final CategoryRepository categories;
     private final ProductRepository products;
     private final ApplicationEventPublisher events;
@@ -43,7 +42,8 @@ public class CatalogService {
     }
 
     @Transactional(readOnly = true)
-    public PageView<ProductView> search(boolean admin, String query, Long categoryId, int page, int size, String sort) {
+    public PageView<ProductView> search(boolean admin, String query, Long categoryId, boolean inStock,
+                                        int page, int size, String sort) {
         Sort order = switch (sort) {
             case "name" -> Sort.by("name");
             case "price" -> Sort.by("price");
@@ -58,7 +58,7 @@ public class CatalogService {
             throw ShopException.invalid("Search must be at most 200 characters and category IDs must be positive.");
         }
         String escaped = query.strip().toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_");
-        return PageView.from(products.search(admin, categoryId, "%" + escaped + "%", page(page, size, order)),
+        return PageView.from(products.search(admin, categoryId, inStock, "%" + escaped + "%", page(page, size, order)),
                 this::productView);
     }
 
@@ -163,8 +163,9 @@ public class CatalogService {
     }
 
     private void validateImage(String path) {
-        if (STOCK_IMAGES.stream().noneMatch(image -> path.equals("/images/" + image + ".svg"))) {
-            throw ShopException.invalid("Choose a bundled desk, kitchen or outdoors image.");
+        if (!path.matches("/images/(desk|kitchen|outdoors)[.]svg|/images/products/[a-z0-9-]+[.]webp")
+                || !new ClassPathResource("static" + path).exists()) {
+            throw ShopException.invalid("Choose a bundled product image.");
         }
     }
 

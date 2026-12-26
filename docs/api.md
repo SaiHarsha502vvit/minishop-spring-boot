@@ -10,7 +10,7 @@ Endpoints are same-origin at `http://localhost:8080`. OpenAPI JSON is at `/v3/ap
 | POST /api/auth/logout | Signed-in session → 204 |
 | GET /api/auth/me | Signed-in identity `{id, name, email, role}` |
 | GET /api/categories | Public category list |
-| GET /api/products | Public active products. `q`, `categoryId`, `page`, `size`, `sort` |
+| GET /api/products | Public active products. `q`, `categoryId`, `page`, `size`, `sort`, `inStock` (defaults to false) |
 | GET /api/products/{id} | Public active product detail |
 | GET /api/cart | Customer cart with current totals and purchasable flags |
 | POST /api/cart/items | `{productId, quantity}` increments one product's quantity, 200 |
@@ -46,7 +46,7 @@ Customer and admin endpoints require the corresponding role. Page numbers start 
 }
 ~~~
 
-The admin image allowlist contains `/images/desk.svg`, `/images/kitchen.svg` and `/images/outdoors.svg`. Product creation can omit the version. An order created with a new key returns a `Location` header with its customer API path. Reusing the same key returns the original order without changing inventory.
+Product images may use `/images/desk.svg`, `/images/kitchen.svg`, `/images/outdoors.svg` or an existing bundled WebP under `/images/products/`. Product creation can omit the version. An order created with a new key returns a `Location` header with its customer API path. Reusing the same key returns the original order without changing inventory.
 
 Errors share `timestamp`, `status`, `code`, `message`, `path`, and optional `fieldErrors`. Expect 400 for invalid input, 401 for missing authentication or invalid credentials, 403 for role or CSRF failures, 404 for missing/unowned resources, and 409 for conflicts such as unavailable stock, stale versions or duplicate email.
 

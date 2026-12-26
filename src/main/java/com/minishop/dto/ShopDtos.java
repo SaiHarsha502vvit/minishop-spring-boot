@@ -32,7 +32,7 @@ public final class ShopDtos {
             @NotNull @Positive @Digits(integer = 10, fraction = 2) BigDecimal price,
             @NotNull @PositiveOrZero Integer stockQuantity,
             @NotNull Boolean active,
-            @NotBlank @Size(max = 80) @Pattern(regexp = "/images/[a-z0-9-]+[.]svg") String imagePath,
+            @NotBlank @Size(max = 80) String imagePath,
             @PositiveOrZero Long version) {}
     public record ProductView(long id, CategoryView category, String name, String description, BigDecimal price,
                               int stockQuantity, boolean active, String imagePath, long version) {}

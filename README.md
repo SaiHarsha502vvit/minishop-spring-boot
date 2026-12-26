@@ -2,7 +2,7 @@
 
 MiniShop is a single-vendor e-commerce demo for Java and Spring Boot interview practice. It pairs a Spring MVC API with a responsive, same-origin storefront.
 
-- Browse, search and filter an active catalog, with product detail and current availability.
+- Browse 30 demo products across Desk, Home, Kitchen, Outdoors and Travel, with product photography, shareable catalog filters, and current availability.
 - Register and sign in as a customer, edit your cart, place a cash-on-delivery order in INR, view history and cancel eligible orders.
 - Manage categories, product listings, inventory and order status with the admin account.
 - See session authentication, BCrypt, CSRF, role and ownership checks, JPA queries, transactions, version checks and row locks in a working application.
@@ -11,8 +11,6 @@ MiniShop is a single-vendor e-commerce demo for Java and Spring Boot interview p
 ## Run locally
 
 Install a **Java 21 JDK** and Git. The Maven Wrapper downloads Maven and project dependencies on its first run. The app runs with embedded Tomcat and H2. A database server, Node and a frontend build step are unnecessary.
-
-If you are cloning the implementation branch before it is merged, add `--branch minishop-implementation` to the clone command.
 
 ### Linux, macOS or WSL
 
@@ -54,6 +52,8 @@ java -jar target/minishop-1.0.0.jar --spring.profiles.active=dev
 | Admin | `admin@minishop.test` | `admin-demo-21` |
 
 These are public development-only passwords. Use the dev profile on a local machine. Set `MINISHOP_CUSTOMER_PASSWORD` and `MINISHOP_ADMIN_PASSWORD` before first startup to seed alternative passwords. Existing accounts keep their password hashes.
+
+When an existing dev database first runs the expanded catalog, startup adds the new demo products. Original fixtures that still match their original name, category and illustration receive the new photo on the same product ID. Demo keys prevent later restarts from duplicating those products or resetting their inventory, pricing or visibility.
 
 ### Local data and settings
 
