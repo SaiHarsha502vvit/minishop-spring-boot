@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create an account | MiniShop</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/auth.js"></script>
+</head>
+<body data-page="register">
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="site-header"><div class="wrap header-inner">
+    <a class="wordmark" href="/index.html">MiniShop<span>.</span></a>
+    <nav id="navigation" aria-label="Main navigation">
+      <a href="/index.html#catalog">Shop</a><a href="/login.html">Sign in</a>
+    </nav>
+  </div></header>
+  <main id="main" class="wrap main">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="narrow panel"><h1>Create an account</h1>
+<form id="auth-form" class="stack">
+  <label>Name <input name="name" autocomplete="name" maxlength="100" required></label>
+  <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+  <label>Password <input name="password" type="password" autocomplete="new-password" aria-describedby="password-help" required></label>
+  <p class="muted" id="password-help">Use a password that is 8–72 UTF-8 bytes long.</p>
+  <button>Create account</button>
+</form>
+<p>Already registered? <a href="/login.html">Sign in</a>.</p></section>
+  </main>
+  <footer class="site-footer"><div class="wrap"><a class="wordmark" href="/index.html">MiniShop<span>.</span></a>
+    <span>Everyday essentials · Cash on delivery</span></div></footer>
+</body>
+</html>
