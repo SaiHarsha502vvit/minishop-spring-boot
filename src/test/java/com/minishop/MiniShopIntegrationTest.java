@@ -1,6 +1,8 @@
 package com.minishop;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -262,6 +264,182 @@ class MiniShopIntegrationTest {
     }
 
     @Test
+    void fulfillmentFiltersOrdersAndRecordsOnlySuccessfulStatusChanges() throws Exception {
+        var customer = user(Role.CUSTOMER);
+        var customerSession = login(customer.getEmail());
+        var admin = login(user(Role.ADMIN).getEmail());
+        long placedBefore = fulfillmentCount(Status.PLACED);
+        long deliveredBefore = fulfillmentCount(Status.DELIVERED);
+        var earlier = place(customer);
+        var order = place(customer);
+        String statusPath = "/api/admin/orders/" + order.id() + "/status";
+
+        mvc.perform(get("/api/admin/fulfillment").session(customerSession)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/fulfillment").session(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statuses[0].count").value(placedBefore + 2));
+        var queue = body(mvc.perform(get("/api/admin/orders").param("status", "PLACED").param("size", "50")
+                .session(admin)).andExpect(status().isOk()).andReturn()).get("items");
+        List<Long> queuedIds = queue.valueStream().map(row -> row.get("id").asLong()).toList();
+        assertThat(queuedIds).containsSubsequence(earlier.id(), order.id());
+
+        mvc.perform(write(patch(statusPath), admin, new StatusInput(Status.CONFIRMED, 0L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timeline[1].status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.timeline[1].actor").value("ADMIN"));
+        mvc.perform(write(patch(statusPath), admin, new StatusInput(Status.DELIVERED, 1L)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INVALID_TRANSITION"));
+        mvc.perform(get("/api/orders/" + order.id()).session(customerSession))
+                .andExpect(jsonPath("$.status").value("CONFIRMED"))
+                .andExpect(jsonPath("$.timeline.length()").value(2));
+        mvc.perform(write(patch(statusPath), admin, new StatusInput(Status.SHIPPED, 1L)))
+                .andExpect(status().isOk());
+        mvc.perform(write(patch(statusPath), admin, new StatusInput(Status.DELIVERED, 2L)))
+                .andExpect(status().isOk());
+
+        var view = orders.customerOrder(customer.getId(), order.id());
+        assertThat(view.timeline()).extracting(OrderTimelineEntry::status)
+                .containsExactly(Status.PLACED, Status.CONFIRMED, Status.SHIPPED, Status.DELIVERED);
+        assertThat(view.timeline()).extracting(OrderTimelineEntry::occurredAt).isSorted();
+        assertThat(fulfillmentCount(Status.PLACED)).isEqualTo(placedBefore + 1);
+        assertThat(fulfillmentCount(Status.DELIVERED)).isEqualTo(deliveredBefore + 1);
+    }
+
+    @Test
+    void competingAdminUpdatesAppendOneEntryAndRepeatedCustomerCancellationDoesNotAppendAnother() throws Exception {
+        var customer = user(Role.CUSTOMER);
+        var order = place(customer);
+        Callable<String> confirm = () -> {
+            try {
+                orders.adminStatus(order.id(), new StatusInput(Status.CONFIRMED, 0L));
+                return "CONFIRMED";
+            } catch (ShopException error) {
+                return error.code();
+            }
+        };
+        assertThat(race(confirm, confirm)).containsExactlyInAnyOrder("CONFIRMED", "CONCURRENT_UPDATE");
+        orders.cancel(customer.getId(), order.id());
+        var repeated = orders.cancel(customer.getId(), order.id());
+        assertThat(repeated.timeline()).extracting(OrderTimelineEntry::status)
+                .containsExactly(Status.PLACED, Status.CONFIRMED, Status.CANCELLED);
+        assertThat(repeated.timeline().getLast().actor()).isEqualTo(Role.CUSTOMER);
+    }
+
+    @Test
+    void legacyOrderDisclosesKnownDatesWithoutInventingHistory() {
+        var customer = user(Role.CUSTOMER);
+        var order = place(customer);
+        transactions.executeWithoutResult(status -> orderRows.findById(order.id()).orElseThrow().changeStatus(Status.SHIPPED));
+
+        var prior = orders.customerOrder(customer.getId(), order.id());
+        assertThat(prior.status()).isEqualTo(Status.SHIPPED);
+        assertThat(prior.timeline()).containsExactly(new OrderTimelineEntry(Status.PLACED, Role.CUSTOMER, prior.createdAt()));
+        var delivered = orders.adminStatus(order.id(), new StatusInput(Status.DELIVERED, prior.version()));
+        assertThat(delivered.timeline()).extracting(OrderTimelineEntry::status)
+                .containsExactly(Status.PLACED, Status.DELIVERED);
+    }
+
+    @Test
+    void watchlistIsPrivateAndAlertsOnlyForCommittedReturnsToStock() throws Exception {
+        var customer = login(user(Role.CUSTOMER).getEmail());
+        var other = login(user(Role.CUSTOMER).getEmail());
+        var admin = login(user(Role.ADMIN).getEmail());
+        var product = product(0);
+        String path = "/api/watchlist/" + product.getId();
+        mvc.perform(get("/api/watchlist")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/watchlist").session(admin)).andExpect(status().isForbidden());
+        mvc.perform(put(path).session(customer)).andExpect(status().isForbidden());
+        for (int repeat = 0; repeat < 2; repeat++) {
+            mvc.perform(write(put(path), customer, null)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.unread").value(false));
+        }
+        mvc.perform(get("/api/watchlist").session(customer)).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get(path).session(other)).andExpect(status().isNotFound());
+        mvc.perform(write(put("/api/watchlist/" + product(2).getId()), customer, null)).andExpect(status().isConflict());
+
+        transactions.executeWithoutResult(transaction -> {
+            setStock(product, 3);
+            transaction.setRollbackOnly();
+        });
+        assertThat(stock(product)).isZero();
+        mvc.perform(get(path).session(customer)).andExpect(jsonPath("$.notifiedAt").isEmpty());
+
+        long version = products.findById(product.getId()).orElseThrow().getVersion();
+        mvc.perform(write(put("/api/admin/products/" + product.getId()), admin, productInput(product, 3, version)))
+                .andExpect(status().isOk());
+        var first = body(mvc.perform(get(path).session(customer)).andExpect(jsonPath("$.unread").value(true))
+                .andReturn());
+        Instant firstTime = Instant.parse(first.get("notifiedAt").asText());
+        mvc.perform(write(patch(path + "/read"), other, new ReadWatchAlert(firstTime))).andExpect(status().isNotFound());
+        mvc.perform(write(patch(path + "/read"), customer, new ReadWatchAlert(firstTime)))
+                .andExpect(jsonPath("$.unread").value(false));
+        setStock(product, 5);
+        mvc.perform(get(path).session(customer)).andExpect(jsonPath("$.unread").value(false))
+                .andExpect(jsonPath("$.notifiedAt").value(first.get("notifiedAt").asText()));
+
+        setStock(product, 0);
+        setStock(product, 1);
+        var second = body(mvc.perform(write(patch(path + "/read"), customer, new ReadWatchAlert(firstTime)))
+                .andExpect(jsonPath("$.unread").value(true)).andReturn());
+        assertThat(Instant.parse(second.get("notifiedAt").asText())).isAfter(firstTime);
+        mvc.perform(write(delete(path), customer, null)).andExpect(status().isNoContent());
+        setStock(product, 0);
+        setStock(product, 2);
+        mvc.perform(get("/api/watchlist").session(customer)).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void orderCancellationAlsoNotifiesCustomersWatchingTheRestoredProduct() throws Exception {
+        var buyer = user(Role.CUSTOMER);
+        var watcher = login(user(Role.CUSTOMER).getEmail());
+        var product = product(1);
+        cart.add(buyer.getId(), new AddItem(product.getId(), 1));
+        var order = orders.checkout(buyer.getId(), new CheckoutInput(ADDRESS, UUID.randomUUID())).order();
+        String path = "/api/watchlist/" + product.getId();
+        mvc.perform(write(put(path), watcher, null)).andExpect(status().isOk());
+        orders.cancel(buyer.getId(), order.id());
+        mvc.perform(get(path).session(watcher))
+                .andExpect(jsonPath("$.stockQuantity").value(1)).andExpect(jsonPath("$.unread").value(true));
+    }
+
+    @Test
+    void reorderTopsUpOnlyOwnedOrdersAndReportsCurrentPricesPartialAndUnavailableItems() throws Exception {
+        var customer = user(Role.CUSTOMER);
+        var session = login(customer.getEmail());
+        var other = login(user(Role.CUSTOMER).getEmail());
+        var limited = product(10);
+        var available = product(3);
+        var inactive = product(3);
+        var unrelated = product(3);
+        cart.add(customer.getId(), new AddItem(limited.getId(), 3));
+        cart.add(customer.getId(), new AddItem(available.getId(), 1));
+        cart.add(customer.getId(), new AddItem(inactive.getId(), 1));
+        var order = orders.checkout(customer.getId(), new CheckoutInput(ADDRESS, UUID.randomUUID())).order();
+        changeProduct(limited, limited.getName(), "39.90", 2, true);
+        changeProduct(inactive, inactive.getName(), "29.90", 2, false);
+        cart.add(customer.getId(), new AddItem(limited.getId(), 1));
+        cart.add(customer.getId(), new AddItem(unrelated.getId(), 1));
+        String path = "/api/orders/" + order.id() + "/reorder";
+
+        mvc.perform(write(post(path), other, null)).andExpect(status().isNotFound());
+        mvc.perform(post(path).session(session)).andExpect(status().isForbidden());
+        mvc.perform(write(post(path), session, null)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].outcome").value("PARTIAL"))
+                .andExpect(jsonPath("$.lines[0].addedQuantity").value(1))
+                .andExpect(jsonPath("$.lines[0].originalUnitPrice").value(29.90))
+                .andExpect(jsonPath("$.lines[0].currentUnitPrice").value(39.90))
+                .andExpect(jsonPath("$.lines[1].outcome").value("ADDED"))
+                .andExpect(jsonPath("$.lines[2].outcome").value("UNAVAILABLE"))
+                .andExpect(jsonPath("$.cart.itemCount").value(4))
+                .andExpect(jsonPath("$.cart.total").value(139.60));
+        mvc.perform(write(post(path), session, null)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].addedQuantity").value(0))
+                .andExpect(jsonPath("$.lines[1].outcome").value("ALREADY_IN_CART"))
+                .andExpect(jsonPath("$.cart.itemCount").value(4));
+        assertThat(stock(limited)).isEqualTo(2);
+        assertThat(orders.customerOrder(customer.getId(), order.id()).totalAmount()).isEqualByComparingTo("149.50");
+    }
+
+    @Test
     void openApiAndActuatorAreAvailableAndTestDatabaseHasNoDemoAccounts() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.paths['/api/orders'].post").exists())
@@ -270,6 +448,27 @@ class MiniShopIntegrationTest {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
         assertThat(users.findByEmail("admin@minishop.test")).isEmpty();
+    }
+
+    private OrderView place(ShopUser customer) {
+        var product = product(5);
+        cart.add(customer.getId(), new AddItem(product.getId(), 1));
+        return orders.checkout(customer.getId(), new CheckoutInput(ADDRESS, UUID.randomUUID())).order();
+    }
+
+    private long fulfillmentCount(Status status) {
+        return orders.fulfillment().statuses().stream().filter(total -> total.status() == status)
+                .findFirst().orElseThrow().count();
+    }
+
+    private void setStock(Product product, int stock) {
+        long version = products.findById(product.getId()).orElseThrow().getVersion();
+        catalog.updateProduct(product.getId(), productInput(product, stock, version));
+    }
+
+    private ProductInput productInput(Product product, int stock, long version) {
+        return new ProductInput(product.getCategory().getId(), product.getName(), product.getDescription(),
+                product.getPrice(), stock, true, product.getImagePath(), version);
     }
 
     private MockHttpSession login(String email) throws Exception {

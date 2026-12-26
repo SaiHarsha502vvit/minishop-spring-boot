@@ -7,6 +7,7 @@ import java.util.Objects;
 import com.minishop.dto.ShopDtos.*;
 import com.minishop.entity.Category;
 import com.minishop.entity.Product;
+import com.minishop.event.ProductRestocked;
 import com.minishop.exception.ShopException;
 import com.minishop.repository.CategoryRepository;
 import com.minishop.repository.ProductRepository;
@@ -79,11 +80,13 @@ public class CatalogService {
     @Transactional
     public ProductView updateProduct(long id, ProductInput input) {
         validateImage(input.imagePath());
-        Product product = products.findById(id).orElseThrow(() -> ShopException.missing("Product"));
+        Product product = products.lockById(id).orElseThrow(() -> ShopException.missing("Product"));
         requireVersion(input.version(), product.getVersion());
+        boolean wasAvailable = product.isAvailable();
         product.update(category(input.categoryId()), input.name().strip(), input.description().strip(),
                 input.price().setScale(2), input.stockQuantity(), input.active(), input.imagePath());
         products.flush();
+        ProductRestocked.publishIfAvailable(events, product, wasAvailable);
         return productView(product);
     }
 

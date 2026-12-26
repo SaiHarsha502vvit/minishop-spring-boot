@@ -69,6 +69,7 @@ public class Product {
     public BigDecimal getPrice() { return price; }
     public int getStockQuantity() { return stockQuantity; }
     public boolean isActive() { return active; }
+    public boolean isAvailable() { return active && stockQuantity > 0; }
     public String getImagePath() { return imagePath; }
     public long getVersion() { return version; }
 }

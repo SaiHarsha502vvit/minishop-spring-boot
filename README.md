@@ -5,6 +5,7 @@ MiniShop is a single-vendor e-commerce demo for Java and Spring Boot interview p
 - Browse 30 demo products across Desk, Home, Kitchen, Outdoors and Travel, with product photography, shareable catalog filters, and current availability.
 - Register and sign in as a customer, edit your cart, place a cash-on-delivery order in INR, view history and cancel eligible orders.
 - Manage categories, product listings, inventory and order status with the admin account.
+- Track order progress, work through the admin fulfillment queue, follow sold-out items for in-app restock alerts, and buy again from order history at current prices.
 - See session authentication, BCrypt, CSRF, role and ownership checks, JPA queries, transactions, version checks and row locks in a working application.
 - Explore OpenAPI, Actuator, category caching, after-commit events, AOP timing and scheduled stock summaries.
 
@@ -99,5 +100,6 @@ docs/                  Learning guide and verification checklist
 - [Architecture](docs/architecture.md), [database](docs/database.md), and [request lifecycle](docs/request-lifecycle.md)
 - [Spring concepts](docs/spring-concepts.md), [business rules](docs/business-rules.md), and [API walkthrough](docs/api.md)
 - [Testing](docs/testing.md), [interview questions](docs/interview-questions.md), and a [14-day roadmap](docs/learning-roadmap.md)
+- [Six-minute interview demo](docs/interview-demo.md) for fulfillment, restock alerts and reordering
 
-MiniShop deliberately uses a local single-process cache, file H2 in dev, and a six-table model. The order flow is cash on delivery. Payment gateways, tax, shipping integration, account recovery, distributed operation, and deployment hardening are outside the learning scope. Review the [database guide](docs/database.md) before applying its locking and DDL examples to another database.
+MiniShop uses a local single-process cache and file H2 in dev. The order flow is cash on delivery. Payment gateways, tax, shipping integration, account recovery, distributed operation, and deployment hardening are outside the learning scope. Review the [database guide](docs/database.md) before applying its locking and DDL examples to another database.

@@ -170,8 +170,15 @@ async function showProduct() {
         if (quantity.reportValidity()) await addProduct(item, quantity.valueAsNumber);
       }, false);
       details.append(element('div', { class: 'purchase-actions' }, element('label', {}, 'Quantity', quantity), add));
-    } else if (item.stockQuantity && !user) {
-      details.append(element('div', {}, link('Sign in to add to cart', '/login.html?product=' + item.id, 'button')));
+    } else if (!user) {
+      const text = item.stockQuantity ? 'Sign in to add to cart' : 'Sign in to get a restock alert';
+      details.append(element('div', {}, link(text, '/login.html?product=' + item.id, 'button')));
+    } else if (!item.stockQuantity && user.role === 'CUSTOMER') {
+      const watch = element('div', { class: 'actions' });
+      details.append(watch);
+      loadProductWatch(item.id, watch).catch(error => {
+        watch.replaceChildren(element('p', { class: 'muted' }, error.message));
+      });
     }
     if (item.stockQuantity) details.append(element('p', { class: 'delivery-note' }, 'Cash on delivery'));
     product.replaceChildren(element('img', {
@@ -192,6 +199,23 @@ async function showProduct() {
     }
   } catch {
     // Product details and purchasing remain available if recommendations fail.
+  }
+}
+
+async function loadProductWatch(productId, target) {
+  const url = '/api/watchlist/' + productId;
+  const showWatching = () => target.replaceChildren(element('span', {}, 'Watching for restock'),
+    link('View watchlist', '/watchlist.html'));
+  try {
+    await api(url);
+    showWatching();
+  } catch (error) {
+    if (error.status !== 404) throw error;
+    target.replaceChildren(button('Notify me when in stock', async () => {
+      await api(url, { method: 'PUT' });
+      showWatching();
+      notice('You’ll see a restock alert in your watchlist.');
+    }, false));
   }
 }
 

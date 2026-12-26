@@ -1,6 +1,7 @@
 package com.minishop.controller;
 
 import com.minishop.dto.ShopDtos.*;
+import com.minishop.entity.ShopOrder.Status;
 import com.minishop.service.CatalogService;
 import com.minishop.service.OrderService;
 import jakarta.validation.Valid;
@@ -61,8 +62,14 @@ public class AdminController {
 
     @GetMapping("/orders")
     public PageView<OrderView> orders(@RequestParam(defaultValue = "0") int page,
-                                     @RequestParam(defaultValue = "12") int size) {
-        return orders.adminOrders(page, size);
+                                     @RequestParam(defaultValue = "12") int size,
+                                     @RequestParam(required = false) Status status) {
+        return orders.adminOrders(status, page, size);
+    }
+
+    @GetMapping("/fulfillment")
+    public FulfillmentView fulfillment() {
+        return orders.fulfillment();
     }
 
     @PatchMapping("/orders/{id}/status")

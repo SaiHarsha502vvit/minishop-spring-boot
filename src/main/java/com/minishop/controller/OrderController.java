@@ -4,6 +4,7 @@ import java.net.URI;
 
 import com.minishop.dto.ShopDtos.*;
 import com.minishop.security.ShopPrincipal;
+import com.minishop.service.CartService;
 import com.minishop.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -15,9 +16,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/orders")
 public class OrderController {
     private final OrderService orders;
+    private final CartService cart;
 
-    public OrderController(OrderService orders) {
+    public OrderController(OrderService orders, CartService cart) {
         this.orders = orders;
+        this.cart = cart;
     }
 
     @PostMapping
@@ -46,5 +49,10 @@ public class OrderController {
     @PostMapping("/{id}/cancel")
     public OrderView cancel(@AuthenticationPrincipal ShopPrincipal user, @PathVariable long id) {
         return orders.cancel(user.id(), id);
+    }
+
+    @PostMapping("/{id}/reorder")
+    public ReorderView reorder(@AuthenticationPrincipal ShopPrincipal user, @PathVariable long id) {
+        return cart.reorder(user.id(), id);
     }
 }

@@ -134,6 +134,29 @@ button.secondary:hover { background: #e4ecdf; }
 .amount { font-weight: 750; }
 .order-address { white-space: pre-line; overflow-wrap: anywhere; }
 .order-items { margin-block: .6rem; padding-inline-start: 1.35rem; }
+.order-timeline { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: .85rem; }
+.order-timeline h4, .reorder-result h4 { margin: 0 0 .5rem; font-size: .95rem; }
+.order-timeline ol { list-style: none; margin: 0; padding-inline-start: .4rem; }
+.order-timeline li { position: relative; border-inline-start: 1px solid #bbc9b9; padding: 0 0 .8rem 1rem; }
+.order-timeline li::before { content: ''; position: absolute; inset-inline-start: -.3rem; top: .35rem; width: .55rem; height: .55rem; border-radius: 50%; background: #4e6d53; }
+.order-timeline li:last-child { border-color: transparent; padding-bottom: 0; }
+.order-timeline li strong { display: block; }
+.order-timeline time { font-size: .86rem; }
+.order-timeline li span { font-size: .86rem; }
+.status-tag { padding: .25rem .58rem; border-radius: 999px; background: #eee9db; color: #564d3a; font-weight: 650; font-size: .8rem; }
+.status-confirmed, .status-shipped, .status-delivered { background: #e5eddf; color: #254c3c; }
+.status-cancelled { background: #fae6df; color: #812d20; }
+.reorder-result:empty { display: none; }
+.reorder-result { border-radius: .55rem; background: #eef0e7; padding: .85rem 1rem; }
+.reorder-result ul { padding-inline-start: 1.2rem; }
+.fulfillment-statuses { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .65rem; }
+button.fulfillment-filter { display: grid; gap: .25rem; justify-items: start; text-align: left; background: #fffefa; border-color: var(--line); }
+button.fulfillment-filter strong { font-size: 1.4rem; }
+button.fulfillment-filter[aria-pressed="true"] { background: var(--green); color: white; border-color: var(--green); }
+.watch-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .85rem 1rem; align-items: center; }
+.watch-card .stack { gap: .27rem; }
+.watch-card img { display: block; object-fit: cover; }
+.restock-unread { color: var(--green); font-weight: 650; }
 summary { cursor: pointer; font-weight: 600; }
 @media (max-width: 960px) {
   .catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -153,6 +176,8 @@ summary { cursor: pointer; font-weight: 600; }
   .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
   .product-card .card-copy { padding: .7rem; }
   .product-detail > img { max-height: 65vw; }
+  .watch-card { grid-template-columns: auto minmax(0, 1fr); }
+  .watch-card .actions { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-card img { transition: none; }

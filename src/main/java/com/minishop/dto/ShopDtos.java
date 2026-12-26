@@ -49,8 +49,22 @@ public final class ShopDtos {
             @NotNull @Schema(example = "fdaf25e3-79f5-4f00-8144-b325f767b412") UUID checkoutKey) {}
     public record StatusInput(@NotNull Status status, @PositiveOrZero Long version) {}
     public record OrderLine(long productId, String productName, int quantity, BigDecimal unitPrice) {}
+    public record OrderTimelineEntry(Status status, Role actor, Instant occurredAt) {}
     public record OrderView(long id, long customerId, Status status, BigDecimal totalAmount,
-                            String shippingAddress, Instant createdAt, long version, List<OrderLine> items) {}
+                            String shippingAddress, Instant createdAt, long version, List<OrderLine> items,
+                            List<OrderTimelineEntry> timeline) {}
+    public record FulfillmentCount(Status status, long count) {}
+    public record FulfillmentView(List<FulfillmentCount> statuses) {}
+
+    public enum ReorderOutcome { ADDED, PARTIAL, ALREADY_IN_CART, UNAVAILABLE }
+    public record ReorderLine(long productId, String productName, int orderedQuantity, int addedQuantity,
+                              int cartQuantity, BigDecimal originalUnitPrice, BigDecimal currentUnitPrice,
+                              ReorderOutcome outcome) {}
+    public record ReorderView(CartView cart, List<ReorderLine> lines) {}
+
+    public record WatchView(long productId, String productName, String imagePath, boolean active, int stockQuantity,
+                            Instant watchedAt, Instant notifiedAt, boolean unread) {}
+    public record ReadWatchAlert(@NotNull Instant notifiedAt) {}
 
     public record PageView<T>(List<T> items, int page, int size, long totalElements, int totalPages) {
         public static <S, T> PageView<T> from(Page<S> page, Function<S, T> mapper) {

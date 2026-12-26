@@ -21,6 +21,12 @@ Endpoints are same-origin at `http://localhost:8080`. OpenAPI JSON is at `/v3/ap
 | GET /api/orders | Customer order page, including item snapshots |
 | GET /api/orders/{id} | Owned order detail |
 | POST /api/orders/{id}/cancel | Cancel owned eligible order and return its current view |
+| POST /api/orders/{id}/reorder | Top up the cart from an owned order → current cart and per-item outcomes, 200 |
+| GET /api/watchlist | Customer's watched items, availability and latest alerts |
+| GET /api/watchlist/{productId} | Owned watch detail, 404 if absent |
+| PUT /api/watchlist/{productId} | Follow an eligible sold-out product or return an existing watch, 200 |
+| PATCH /api/watchlist/{productId}/read | `{notifiedAt}` acknowledges the matching alert, 200 |
+| DELETE /api/watchlist/{productId} | Stop following the product, 204 |
 | GET /api/admin/products | Product page including inactive entries, same filters |
 | POST /api/admin/products | Product input → created product, 201 |
 | PUT /api/admin/products/{id} | Product input with current version → updated product, 200 |
@@ -28,10 +34,13 @@ Endpoints are same-origin at `http://localhost:8080`. OpenAPI JSON is at `/v3/ap
 | POST /api/admin/categories | `{name}` → category, 201 |
 | PUT /api/admin/categories/{id} | `{name}` → updated category, 200 |
 | DELETE /api/admin/categories/{id} | Delete unused category, 204 |
-| GET /api/admin/orders | Admin order page |
+| GET /api/admin/orders | Admin order page. Optional `status` filters the queue |
+| GET /api/admin/fulfillment | Counts by order status, including empty queues |
 | PATCH /api/admin/orders/{id}/status | `{status, version}` → updated order, 200. Version optional, recommended for stale edit detection |
 
 Customer and admin endpoints require the corresponding role. Page numbers start at zero, the API default is 12, and the maximum requested size is 50. Product sorting accepts `name`, `price`, `-price`, and `newest`. Page responses have `items`, `page`, `size`, `totalElements`, and `totalPages`. Amounts are INR JSON numbers and timestamps are UTC ISO-8601 strings.
+
+Order responses include a timeline of placement and recorded status changes. Active fulfillment queues sort oldest first. Reorder keeps unrelated cart lines and returns ADDED, PARTIAL, ALREADY_IN_CART or UNAVAILABLE per original line, with the original and current price when available. It fills up to the ordered quantity subject to live stock. Watchlist reads acknowledge a specific alert timestamp so an older acknowledgment cannot clear a newer alert.
 
 ~~~json
 {
