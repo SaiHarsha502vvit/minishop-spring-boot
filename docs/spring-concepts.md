@@ -12,7 +12,7 @@
 | Configuration | Pass environment variables through custom parsers | `ShopProperties` binds typed settings. Dev activates seeding and file H2. Test separates the database and disables scheduling |
 | AOP | Wrap calls and time each entry point manually | `ServiceTiming.time` times catalog search and checkout without recording inputs or credentials. Only calls through the proxy are advised |
 | Cache | Maintain a map and coordinate invalidation with writes | `CatalogService.categories` uses a concurrent in-memory cache, and a transactional listener clears it after category writes commit |
-| Events | Thread a logging callback through the order write | `OrderCreated` decouples `OrderAudit` from checkout. AFTER_COMMIT delays the audit until the write succeeds |
+| Events | Wire stock and audit side effects into each write path | `OrderAudit` handles `OrderCreated` AFTER_COMMIT. `WatchlistService` handles `ProductRestocked` BEFORE_COMMIT so stock and alert rows commit together |
 | Scheduling | Manage an executor and task lifecycle yourself | `InventoryReport.report` uses fixed delay after each run. A property condition keeps the bean and scheduling out of tests |
 | Actuator | Implement and secure diagnostics endpoints individually | Boot health checks include the DataSource. Health and info are exposed. Metrics can reveal internals and should be enabled with explicit access rules |
 | Testing | Provision servlet, repository and database fixtures manually | Mockito tests service logic. MVC and JPA slices load specific infrastructure. `MiniShopIntegrationTest` wires all application layers |

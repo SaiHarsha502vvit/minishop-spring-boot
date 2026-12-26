@@ -7,7 +7,7 @@ MiniShop is a single-vendor e-commerce demo for Java and Spring Boot interview p
 - Manage categories, product listings, inventory and order status with the admin account.
 - Track order progress, work through the admin fulfillment queue, follow sold-out items for in-app restock alerts, and buy again from order history at current prices.
 - See session authentication, BCrypt, CSRF, role and ownership checks, JPA queries, transactions, version checks and row locks in a working application.
-- Explore OpenAPI, Actuator, category caching, after-commit events, AOP timing and scheduled stock summaries.
+- Explore OpenAPI, Actuator, category caching, transactional events, AOP timing and scheduled stock summaries.
 
 ## Run locally
 
@@ -88,7 +88,7 @@ src/main/java/com/minishop/
   dto/ exception/ aspect/ event/ job/
 src/main/resources/
   application*.properties
-  static/              Eight HTML pages, vanilla JS, CSS and bundled SVG art
+  static/              Nine HTML pages, vanilla JS, CSS and bundled product imagery
 src/test/java/com/minishop/
   controller/ repository/ service/ and full-context tests
 docs/                  Learning guide and verification checklist
@@ -97,6 +97,7 @@ docs/                  Learning guide and verification checklist
 
 ## Study the project
 
+- [Project handbook](docs/project-handbook.md) explains every customer and admin feature, the code behind it, failure cases and interview talking points.
 - [Architecture](docs/architecture.md), [database](docs/database.md), and [request lifecycle](docs/request-lifecycle.md)
 - [Spring concepts](docs/spring-concepts.md), [business rules](docs/business-rules.md), and [API walkthrough](docs/api.md)
 - [Testing](docs/testing.md), [interview questions](docs/interview-questions.md), and a [14-day roadmap](docs/learning-roadmap.md)
