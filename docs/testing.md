@@ -12,7 +12,8 @@ In PowerShell use `.\mvnw.cmd` for both commands. Set `JAVA_HOME` to a Java 21 J
 | Unit | `PricingTest` checks precision, bounds and availability. `AccountServiceTest` checks the BCrypt byte limit and concurrent duplicate normalization with Mockito |
 | MVC slice | `CatalogMvcTest` checks invalid DTOs, malformed params and JSON responses for security failures |
 | JPA slice | `ShopRepositoryTest` checks search relationships and database constraints |
-| Full context | `MiniShopIntegrationTest` checks real CSRF, registration, roles, cart, checkout snapshot, replay, rollback, ownership, admin and cache behavior |
+| Dev fixtures | `DevSeedTest` checks all 30 product photos and verifies that catalog expansion preserves existing product IDs and admin edits |
+| Full context | `MiniShopIntegrationTest` checks real CSRF, registration, roles, cart, checkout snapshot, replay, rollback, fulfillment transitions, watchlist alerts, reorder outcomes, ownership, admin and cache behavior |
 
 Concurrency uses two workers, a start barrier and bounded waits. Workers each enter a transactional service through its Spring proxy. The last unit has one winner, and two concurrent cancellations restore it once. The rollback test throws from a synchronous test listener after checkout writes, then checks the cart, stock and order row via separate transactions.
 

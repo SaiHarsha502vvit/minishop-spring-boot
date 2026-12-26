@@ -124,7 +124,7 @@ identity.then(async user => {
   const children = [link('Shop', '/index.html#catalog')];
   if (user.role === 'CUSTOMER') {
     children.push(element('a', { id: 'cart-link', href: '/cart.html' }, 'Cart'),
-      link('Orders', '/orders.html'));
+      link('Orders', '/orders.html'), link('Watchlist', '/watchlist.html'));
   } else {
     children.push(link('Admin', '/admin.html'));
   }

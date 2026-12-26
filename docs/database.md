@@ -8,6 +8,9 @@ erDiagram
     PRODUCTS ||--o{ CART_ITEMS : appears_in
     PRODUCTS ||--o{ ORDER_ITEMS : referenced_by
     ORDERS ||--|{ ORDER_ITEMS : contains
+    ORDERS ||--o{ ORDER_STATUS_ENTRIES : records
+    USERS ||--o{ RESTOCK_WATCHES : follows
+    PRODUCTS ||--o{ RESTOCK_WATCHES : watched_by
     USERS {
         bigint id PK
         varchar email UK
@@ -25,6 +28,7 @@ erDiagram
         decimal price
         int stock_quantity
         boolean active
+        varchar demo_key UK
         bigint version
     }
     CART_ITEMS {
@@ -49,9 +53,28 @@ erDiagram
         decimal unit_price
         int quantity
     }
+    ORDER_STATUS_ENTRIES {
+        bigint id PK
+        bigint order_id FK
+        varchar status
+        varchar actor
+        timestamp occurred_at
+    }
+    RESTOCK_WATCHES {
+        bigint id PK
+        bigint user_id FK
+        bigint product_id FK
+        timestamp watched_at
+        timestamp notified_at
+        boolean unread
+    }
 ~~~
 
 Each primary key names one row. Foreign keys require existing related rows. Category and user data live once, while `OrderItem` intentionally snapshots the sold name and unit price to preserve history. The cart pair `(user_id, product_id)` and checkout pair `(user_id, checkout_key)` are unique. The database enforces positive prices and quantities and nonnegative stock. `DECIMAL(12,2)` holds INR amounts. `Instant` models UTC timestamps.
+
+`Product.demoKey` gives bundled demo products stable identities across restarts, even after an admin edits their names. Admin-created products leave this key empty.
+
+The timeline uses the order's original creation timestamp for placement. Later transitions append a status entry with a unique order/status pair. The watchlist uses one row per customer/product pair and stores that watch's most recent alert. The product index on watches supports updating followers in one query when stock returns.
 
 `Product` has indexes on category and active, and `ShopOrder` indexes user and creation time. Child indexes support cart/product and order/item lookups. Query plans and table sizes determine when an index pays off.
 

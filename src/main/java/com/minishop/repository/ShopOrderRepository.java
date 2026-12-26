@@ -1,6 +1,7 @@
 package com.minishop.repository;
 
 import com.minishop.entity.ShopOrder;
+import com.minishop.entity.ShopOrder.Status;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,17 @@ public interface ShopOrderRepository extends JpaRepository<ShopOrder, Long> {
 
     @EntityGraph(attributePaths = "user")
     Page<ShopOrder> findAll(Pageable pageable);
+
+    @EntityGraph(attributePaths = "user")
+    Page<ShopOrder> findByStatus(Status status, Pageable pageable);
+
+    interface StatusTotal {
+        Status getStatus();
+        long getCount();
+    }
+
+    @Query("select o.status as status, count(o) as count from ShopOrder o group by o.status")
+    List<StatusTotal> countByStatus();
 
     @EntityGraph(attributePaths = {"items", "user"})
     @Query("select distinct o from ShopOrder o where o.id in :ids")

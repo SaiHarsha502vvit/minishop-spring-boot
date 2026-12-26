@@ -51,7 +51,7 @@ public class SecurityConfig {
                                 "/api/auth/csrf", "/api/categories", "/api/products", "/api/products/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/cart/**", "/api/orders/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/cart/**", "/api/orders/**", "/api/watchlist/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/auth/me", "/api/auth/logout").authenticated()
                         .anyRequest().denyAll())
                 .requestCache(cache -> cache.disable())

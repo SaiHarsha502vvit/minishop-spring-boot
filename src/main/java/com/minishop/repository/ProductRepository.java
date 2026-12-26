@@ -15,9 +15,10 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Query("""
             select p from Product p where (:includeInactive = true or p.active = true)
               and (:categoryId is null or p.category.id = :categoryId)
+              and (:inStock = false or p.stockQuantity > 0)
               and (lower(p.name) like :pattern escape '!' or lower(p.description) like :pattern escape '!')
             """)
-    Page<Product> search(boolean includeInactive, Long categoryId, String pattern, Pageable pageable);
+    Page<Product> search(boolean includeInactive, Long categoryId, boolean inStock, String pattern, Pageable pageable);
 
     @EntityGraph(attributePaths = "category")
     Optional<Product> findByIdAndActiveTrue(long id);
@@ -27,6 +28,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> lockById(long id);
 
     boolean existsByCategoryId(long categoryId);
-    boolean existsByName(String name);
+    boolean existsByDemoKey(String demoKey);
+    Optional<Product> findFirstByNameAndCategoryIdAndImagePathAndDemoKeyIsNullOrderById(
+            String name, long categoryId, String imagePath);
     long countByActiveTrueAndStockQuantityLessThanEqual(int threshold);
 }

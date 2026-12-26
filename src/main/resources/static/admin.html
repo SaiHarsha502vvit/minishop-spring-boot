@@ -19,7 +19,13 @@
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
     <h1>Manage MiniShop</h1>
 <div id="admin" hidden>
-  <nav class="tabs" aria-label="Admin sections"><a href="#products">Products</a><a href="#categories">Categories</a><a href="#orders">Orders</a></nav>
+  <nav class="tabs" aria-label="Admin sections"><a href="#orders">Fulfillment</a><a href="#products">Products</a><a href="#categories">Categories</a></nav>
+  <section id="orders" class="section" aria-labelledby="fulfillment-title">
+    <h2 id="fulfillment-title">Fulfillment dashboard</h2>
+    <div id="fulfillment-statuses" class="fulfillment-statuses" role="group" aria-label="Filter orders by status"></div>
+    <p id="queue-summary" class="muted" aria-live="polite"></p>
+    <div id="admin-orders" class="stack" aria-busy="true"></div><div id="order-pagination"></div>
+  </section>
   <section id="products" class="section"><h2>Products and inventory</h2>
     <div class="split"><div><div id="admin-products" class="stack"></div><div id="product-pagination"></div></div>
     <form id="product-form" class="panel stack"><h3 id="product-mode">Add a product</h3>
@@ -37,7 +43,6 @@
     <div id="admin-categories" class="stack"></div>
     <form id="category-form" class="filters"><label>New category <input name="name" maxlength="80" required></label><button>Add category</button></form>
   </section>
-  <section id="orders" class="section"><h2>Orders</h2><div id="admin-orders" class="stack"></div><div id="order-pagination"></div></section>
 </div>
   </main>
   <footer class="site-footer"><div class="wrap"><a class="wordmark" href="/index.html">MiniShop<span>.</span></a>

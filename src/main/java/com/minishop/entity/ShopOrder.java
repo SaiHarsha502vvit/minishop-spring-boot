@@ -9,7 +9,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "orders", uniqueConstraints = @UniqueConstraint(
         name = "uk_orders_user_checkout", columnNames = {"user_id", "checkout_key"}),
-        indexes = @Index(name = "ix_orders_user_date", columnList = "user_id, created_at"))
+        indexes = {
+                @Index(name = "ix_orders_user_date", columnList = "user_id, created_at"),
+                @Index(name = "ix_orders_status_date", columnList = "status, created_at")
+        })
 public class ShopOrder {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

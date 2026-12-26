@@ -23,8 +23,9 @@ public class CatalogController {
     @GetMapping("/products")
     public PageView<ProductView> products(@RequestParam(defaultValue = "") String q,
             @RequestParam(required = false) Long categoryId, @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "name") String sort) {
-        return catalog.search(false, q, categoryId, page, size, sort);
+            @RequestParam(defaultValue = "12") int size, @RequestParam(defaultValue = "name") String sort,
+            @RequestParam(defaultValue = "false") boolean inStock) {
+        return catalog.search(false, q, categoryId, inStock, page, size, sort);
     }
 
     @GetMapping("/products/{id}")

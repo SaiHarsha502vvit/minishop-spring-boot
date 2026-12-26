@@ -5,7 +5,8 @@ import java.math.BigDecimal;
 
 import org.hibernate.annotations.Check;
 @Entity
-@Table(name = "products", indexes = {
+@Table(name = "products",
+        uniqueConstraints = @UniqueConstraint(name = "uk_products_demo_key", columnNames = "demo_key"), indexes = {
         @Index(name = "ix_products_category", columnList = "category_id"),
         @Index(name = "ix_products_active", columnList = "active")
 })
@@ -28,6 +29,8 @@ public class Product {
     private boolean active;
     @Column(nullable = false, length = 80)
     private String imagePath;
+    @Column(length = 80)
+    private String demoKey;
     @Version
     private long version;
 
@@ -50,6 +53,12 @@ public class Product {
     }
 
     public void deactivate() { active = false; }
+
+    public void identifyDemoProduct(String demoKey, String imagePath) {
+        this.demoKey = demoKey;
+        this.imagePath = imagePath;
+    }
+
     public void deductStock(int quantity) { stockQuantity -= quantity; }
     public void restoreStock(int quantity) { stockQuantity = Math.addExact(stockQuantity, quantity); }
 
@@ -60,6 +69,7 @@ public class Product {
     public BigDecimal getPrice() { return price; }
     public int getStockQuantity() { return stockQuantity; }
     public boolean isActive() { return active; }
+    public boolean isAvailable() { return active && stockQuantity > 0; }
     public String getImagePath() { return imagePath; }
     public long getVersion() { return version; }
 }

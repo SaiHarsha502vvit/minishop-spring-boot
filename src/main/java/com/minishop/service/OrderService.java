@@ -1,17 +1,25 @@
 package com.minishop.service;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import com.minishop.dto.ShopDtos.*;
 import com.minishop.entity.OrderItem;
+import com.minishop.entity.OrderStatusEntry;
 import com.minishop.entity.Product;
 import com.minishop.entity.ShopOrder;
 import com.minishop.entity.ShopOrder.Status;
+import com.minishop.entity.ShopUser.Role;
 import com.minishop.event.OrderCreated;
+import com.minishop.event.ProductRestocked;
 import com.minishop.exception.ShopException;
 import com.minishop.repository.CartItemRepository;
+import com.minishop.repository.OrderStatusEntryRepository;
 import com.minishop.repository.ProductRepository;
 import com.minishop.repository.ShopOrderRepository;
 import com.minishop.repository.ShopUserRepository;
@@ -24,19 +32,23 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OrderService {
     private static final Sort NEWEST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+    private static final Sort OLDEST = Sort.by("createdAt", "id");
 
     private final ShopUserRepository users;
     private final CartItemRepository cart;
     private final ProductRepository products;
     private final ShopOrderRepository orders;
+    private final OrderStatusEntryRepository statusEntries;
     private final ApplicationEventPublisher events;
 
     public OrderService(ShopUserRepository users, CartItemRepository cart, ProductRepository products,
-                        ShopOrderRepository orders, ApplicationEventPublisher events) {
+                        ShopOrderRepository orders, OrderStatusEntryRepository statusEntries,
+                        ApplicationEventPublisher events) {
         this.users = users;
         this.cart = cart;
         this.products = products;
         this.orders = orders;
+        this.statusEntries = statusEntries;
         this.events = events;
     }
 
@@ -76,7 +88,7 @@ public class OrderService {
         orders.saveAndFlush(order);
         cart.clear(userId);
         events.publishEvent(new OrderCreated(order.getId()));
-        return new CheckoutResult(view(order), true);
+        return new CheckoutResult(view(order, List.of()), true);
     }
 
     @Transactional(readOnly = true)
@@ -85,8 +97,20 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public PageView<OrderView> adminOrders(int page, int size) {
-        return pageDetails(orders.findAll(CatalogService.page(page, size, NEWEST)));
+    public PageView<OrderView> adminOrders(Status status, int page, int size) {
+        if (status == null) {
+            return pageDetails(orders.findAll(CatalogService.page(page, size, NEWEST)));
+        }
+        Sort sort = status == Status.DELIVERED || status == Status.CANCELLED ? NEWEST : OLDEST;
+        return pageDetails(orders.findByStatus(status, CatalogService.page(page, size, sort)));
+    }
+
+    @Transactional(readOnly = true)
+    public FulfillmentView fulfillment() {
+        var totals = new EnumMap<Status, Long>(Status.class);
+        orders.countByStatus().forEach(total -> totals.put(total.getStatus(), total.getCount()));
+        return new FulfillmentView(Arrays.stream(Status.values())
+                .map(status -> new FulfillmentCount(status, totals.getOrDefault(status, 0L))).toList());
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +120,7 @@ public class OrderService {
 
     @Transactional
     public OrderView cancel(long userId, long orderId) {
-        return transition(orders.lockOwned(orderId, userId).orElseThrow(missingOrder()), Status.CANCELLED);
+        return transition(orders.lockOwned(orderId, userId).orElseThrow(missingOrder()), Status.CANCELLED, Role.CUSTOMER);
     }
 
     @Transactional
@@ -105,10 +129,10 @@ public class OrderService {
         if (input.version() != null) {
             CatalogService.requireVersion(input.version(), order.getVersion());
         }
-        return transition(order, input.status());
+        return transition(order, input.status(), Role.ADMIN);
     }
 
-    private OrderView transition(ShopOrder order, Status target) {
+    private OrderView transition(ShopOrder order, Status target, Role actor) {
         Status current = order.getStatus();
         if (current == Status.CANCELLED && target == current) {
             return view(order);
@@ -123,10 +147,13 @@ public class OrderService {
                 if ((long) product.getStockQuantity() + item.getQuantity() > Integer.MAX_VALUE) {
                     throw ShopException.conflict("STOCK_LIMIT", "Reduce inventory before restoring stock for this order.");
                 }
+                boolean wasAvailable = product.isAvailable();
                 product.restoreStock(item.getQuantity());
+                ProductRestocked.publishIfAvailable(events, product, wasAvailable);
             }
         }
         order.changeStatus(target);
+        statusEntries.save(new OrderStatusEntry(order, target, actor));
         orders.flush();
         return view(order);
     }
@@ -146,18 +173,28 @@ public class OrderService {
 
     private PageView<OrderView> pageDetails(Page<ShopOrder> page) {
         var ids = page.getContent().stream().map(ShopOrder::getId).toList();
-        if (!ids.isEmpty()) {
-            // Fetch the collections in one query after pagination has selected order IDs.
-            orders.fetchPageDetails(ids);
+        if (ids.isEmpty()) {
+            return new PageView<>(List.of(), page.getNumber(), page.getSize(), page.getTotalElements(), page.getTotalPages());
         }
-        return PageView.from(page, this::view);
+        orders.fetchPageDetails(ids);
+        var history = statusEntries.findByOrderIdInOrderById(ids).stream()
+                .collect(Collectors.groupingBy(entry -> entry.getOrder().getId()));
+        return PageView.from(page, order -> view(order, history.getOrDefault(order.getId(), List.of())));
     }
 
     private OrderView view(ShopOrder order) {
+        return view(order, statusEntries.findByOrderIdInOrderById(List.of(order.getId())));
+    }
+
+    private OrderView view(ShopOrder order, List<OrderStatusEntry> history) {
         var lines = order.getItems().stream().map(item -> new OrderLine(item.getProduct().getId(),
                 item.getProductName(), item.getQuantity(), item.getUnitPrice())).toList();
+        var timeline = new ArrayList<OrderTimelineEntry>();
+        timeline.add(new OrderTimelineEntry(Status.PLACED, Role.CUSTOMER, order.getCreatedAt()));
+        history.stream().map(entry -> new OrderTimelineEntry(entry.getStatus(), entry.getActor(), entry.getOccurredAt()))
+                .forEach(timeline::add);
         return new OrderView(order.getId(), order.getUser().getId(), order.getStatus(), order.getTotalAmount(),
-                order.getShippingAddress(), order.getCreatedAt(), order.getVersion(), lines);
+                order.getShippingAddress(), order.getCreatedAt(), order.getVersion(), lines, List.copyOf(timeline));
     }
 
     private Supplier<ShopException> missingOrder() {
