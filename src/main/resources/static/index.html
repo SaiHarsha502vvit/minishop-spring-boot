@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The everyday collection | MiniShop</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script type="module" src="/js/catalog.js"></script>
+</head>
+<body data-page="index">
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="site-header"><div class="wrap header-inner">
+    <a class="wordmark" href="/index.html">MiniShop<span>.</span></a>
+    <nav id="navigation" aria-label="Main navigation">
+      <a href="/index.html#catalog">Shop</a><a href="/login.html">Sign in</a>
+    </nav>
+  </div></header>
+  <main id="main" class="wrap main">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="hero">
+  <div><p class="eyebrow">THE EVERYDAY COLLECTION</p><h1>Good goods for<br>every day.</h1>
+  <p>Thoughtful essentials for your desk, kitchen and time outdoors.</p>
+  <a class="button" href="#catalog">Browse the collection</a></div>
+  <img src="/images/desk.svg" alt="" width="440" height="300">
+</section>
+<section id="catalog" class="section">
+  <h2>Shop essentials</h2>
+  <form id="filters" class="filters">
+    <label>Search <input type="search" name="q" maxlength="200" placeholder="Try ceramic or canvas"></label>
+    <label>Category <select name="categoryId"><option value="">All categories</option></select></label>
+    <label>Sort <select name="sort"><option value="name">Name</option><option value="price">Price, low to high</option><option value="-price">Price, high to low</option><option value="newest">Newest</option></select></label>
+    <button>Apply</button>
+  </form>
+  <div id="results" class="grid" aria-busy="true"></div>
+  <div id="pagination"></div>
+</section>
+  </main>
+  <footer class="site-footer"><div class="wrap"><a class="wordmark" href="/index.html">MiniShop<span>.</span></a>
+    <span>Everyday essentials · Cash on delivery</span></div></footer>
+</body>
+</html>
